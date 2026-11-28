@@ -4,6 +4,7 @@ import { TbAlertTriangle, TbQuestionMark, TbUsers, TbClockHour4, TbCheck, TbPlus
 import heroFamily from '../assets/hero-family.jpg';
 import heroFamily2 from '../assets/hero-family-2.jpg';
 import { SuitabilityQuiz } from '../components/SuitabilityQuiz';
+import { TryAsGuestButton } from '../guest/TryAsGuestButton';
 
 function FullBleed({ className, children }: { className?: string; children: ReactNode }) {
   return (
@@ -21,15 +22,16 @@ function FreeBadge() {
   );
 }
 
-function CtaButtons() {
+function CtaButtons({ onDark = false }: { onDark?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-4">
+    <div className="flex flex-wrap items-start justify-center gap-4">
       <Link
         to="/login"
         className="rounded-lg border-2 border-white bg-cta px-8 py-3.5 font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-cta-hover hover:shadow-md"
       >
         Kom igång
       </Link>
+      <TryAsGuestButton variant={onDark ? 'onDark' : 'onLight'} showHint={false} className="flex flex-col items-center" />
     </div>
   );
 }
@@ -146,7 +148,7 @@ export function LandingPage() {
               Dödsbohantering behöver inte vara överväldigande. DödsboGuiden gör det enkelt för familjen att
               koordinera arbetet tillsammans – med struktur, klarhet och lugn.
             </p>
-            <CtaButtons />
+            <CtaButtons onDark />
             <FreeBadge />
           </div>
         </div>

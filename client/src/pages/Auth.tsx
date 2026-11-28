@@ -7,6 +7,7 @@ import { ApiError } from '../lib/api';
 import { PolicyModal } from '../components/PolicyModal';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { isPasswordValid, PASSWORD_REQUIREMENTS_MESSAGE } from '../lib/passwordRequirements';
+import { TryAsGuestButton } from '../guest/TryAsGuestButton';
 import { consumeFacebookRedirectToken, loginWithFacebookPopup, preloadFacebookSdk } from '../lib/facebook';
 import { EmailPromptModal } from '../components/EmailPromptModal';
 
@@ -67,7 +68,7 @@ function fieldClass(hasError: boolean) {
 export function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { loginWithFacebook, setEmail: submitEmailForAccount } = useAuth();
+  const { user, loginWithFacebook, setEmail: submitEmailForAccount } = useAuth();
   const [tab, setTab] = useState<Tab>(location.pathname === '/register' ? 'register' : 'login');
   const [redirectEmailPrompt, setRedirectEmailPrompt] = useState(false);
   const [redirectPending, setRedirectPending] = useState(false);
@@ -141,6 +142,13 @@ export function AuthPage() {
           <RegisterForm onSwitchToLogin={() => selectTab('login')} />
         )}
       </div>
+
+      {!user && (
+        <>
+          <SocialDivider text="Eller" />
+          <TryAsGuestButton />
+        </>
+      )}
     </div>
   );
 }

@@ -37,6 +37,8 @@ import { PolicyModal } from './PolicyModal';
 import { ThemeToggle } from './ThemeToggle';
 import { useCookieConsent } from '../hooks/useCookieConsent';
 import { useTheme } from '../hooks/useTheme';
+import { GuestBanner } from '../guest/GuestBanner';
+import { EndGuestSessionModal } from '../guest/EndGuestSessionModal';
 
 const itemClass =
   'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted transition hover:bg-primary-light hover:text-text';
@@ -57,10 +59,11 @@ type ModalKey =
   | 'tips'
   | 'invitations'
   | 'settings'
-  | 'reportProblem';
+  | 'reportProblem'
+  | 'endGuest';
 
 export function Layout() {
-  const { user, logout, markTipsSeen } = useAuth();
+  const { user, logout, markTipsSeen, isGuest } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
@@ -110,7 +113,7 @@ export function Layout() {
   }, []);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || user.isGuest) {
       setInvitationCount(0);
       return;
     }
@@ -197,19 +200,21 @@ export function Layout() {
     </>
   ) : (
     <>
-      <button
-        type="button"
-        onClick={() => openModalAndCloseMenu('invitations')}
-        className={`${itemClass} bg-transparent`}
-      >
-        <TbMailbox size={20} />
-        Inbjudningar
-        {invitationCount > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-xs font-semibold text-white">
-            {invitationCount}
-          </span>
-        )}
-      </button>
+      {!isGuest && (
+        <button
+          type="button"
+          onClick={() => openModalAndCloseMenu('invitations')}
+          className={`${itemClass} bg-transparent`}
+        >
+          <TbMailbox size={20} />
+          Inbjudningar
+          {invitationCount > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-xs font-semibold text-white">
+              {invitationCount}
+            </span>
+          )}
+        </button>
+      )}
       <button type="button" onClick={() => openModalAndCloseMenu('tips')} className={`${itemClass} bg-transparent`}>
         <TbBulb size={20} />
         Tips
@@ -228,27 +233,33 @@ export function Layout() {
         <TbSettings size={20} />
         <NavLabel text="Inställningar" />
       </button>
-      <button
-        type="button"
-        onClick={() => openModalAndCloseMenu('reportProblem')}
-        className={`${navButtonClass} bg-transparent`}
-      >
-        <TbFlag3 size={28} />
-        <NavLabel text="Rapportera ett problem" />
-      </button>
+      {!isGuest && (
+        <button
+          type="button"
+          onClick={() => openModalAndCloseMenu('reportProblem')}
+          className={`${navButtonClass} bg-transparent`}
+        >
+          <TbFlag3 size={28} />
+          <NavLabel text="Rapportera ett problem" />
+        </button>
+      )}
     </>
   );
 
   const logoutButton = (
     <button
       onClick={() => {
+        if (isGuest) {
+          openModalAndCloseMenu('endGuest');
+          return;
+        }
         logout();
         setMobileMenuOpen(false);
       }}
       className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1.5 text-[13px] font-medium text-text transition hover:bg-primary-light"
     >
       <TbLogout2 size={20} />
-      Logga ut
+      {isGuest ? 'Avsluta gästläget' : 'Logga ut'}
     </button>
   );
 
@@ -309,9 +320,11 @@ export function Layout() {
                     <TbRoute size={20} />
                   </button>
                 )}
-                <div data-tour="notifications">
-                  <NotificationsBell />
-                </div>
+                {!isGuest && (
+                  <div data-tour="notifications">
+                    <NotificationsBell />
+                  </div>
+                )}
                 <div data-tour="theme">
                   <ThemeToggle />
                 </div>
@@ -330,7 +343,7 @@ export function Layout() {
                     <TbRoute size={20} />
                   </button>
                 )}
-                <NotificationsBell />
+                {!isGuest && <NotificationsBell />}
                 <ThemeToggle />
                 <button
                   type="button"
@@ -376,6 +389,7 @@ export function Layout() {
           </nav>
         )}
       </header>
+      {isGuest && <GuestBanner />}
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         <Outlet />
       </main>
@@ -430,6 +444,7 @@ export function Layout() {
       )}
       {openModal === 'settings' && <SettingsModal onClose={() => setOpenModal(null)} projectId={projectId} />}
       {openModal === 'reportProblem' && <ReportProblemModal onClose={() => setOpenModal(null)} />}
+      {openModal === 'endGuest' && <EndGuestSessionModal onClose={() => setOpenModal(null)} />}
     </div>
   );
 }

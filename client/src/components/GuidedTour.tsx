@@ -164,6 +164,8 @@ export function GuidedTour({ isOpen, onFinish }: { isOpen: boolean; onFinish: ()
       title: 'Notiser',
       text: 'Här får ni notiser när något viktigt händer, t.ex. när en uppgift tilldelas eller markeras klar.',
       attachTo: { element: '[data-tour="notifications"]', on: 'bottom' },
+      // Hidden in guest mode (no other members to be notified about).
+      showOn: () => Boolean(document.querySelector('[data-tour="notifications"]')),
       buttons: [
         { text: 'Tillbaka', action: () => tour.back(), ...SECONDARY },
         { text: 'Nästa', action: () => tour.next() },

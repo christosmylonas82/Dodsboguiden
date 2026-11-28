@@ -1,3 +1,6 @@
+import { hasGuestSession } from '../guest/guestSession';
+import { isServerPathInGuestMode } from '../guest/guestRouting';
+
 const TOKEN_KEY = 'dodsboguiden_token';
 
 export function getToken(): string | null {
@@ -23,10 +26,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Guest mode = a local guest session and no signed-in account; a real login always wins. */
+export function isGuestModeActive(): boolean {
+  return !getToken() && hasGuestSession();
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  if (isGuestModeActive() && !isServerPathInGuestMode(path)) {
+    // Loaded on demand so signed-in users never download the guest adapter
+    // (and the checklist template bundled with it).
+    const { handleGuestRequest } = await import('../guest/localApi');
+    return handleGuestRequest<T>(path, options);
+  }
+
   const token = getToken();
   const headers = new Headers(options.headers);
   headers.set('Content-Type', 'application/json');

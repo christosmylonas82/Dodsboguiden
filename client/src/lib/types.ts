@@ -12,6 +12,8 @@ export interface User {
   profilePicture: string | null;
   hasPassword: boolean;
   createdAt: string;
+  /** Set only for the synthetic local user of guest mode. */
+  isGuest?: boolean;
 }
 
 export interface ProjectSummary {

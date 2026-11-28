@@ -5,6 +5,8 @@ import type { DocumentType, ProjectDocument } from '../lib/types';
 import { HelpIcon } from './HelpIcon';
 import { ModalOverlay } from './ModalOverlay';
 import { HELP_TEXT } from '../lib/helpText';
+import { useAuth } from '../context/AuthContext';
+import { GuestLockedFeature } from '../guest/GuestLockedFeature';
 
 const TYPE_LABELS: Record<DocumentType, string> = {
   DODSFALLSINTYG: 'Dödsfallsintyg',
@@ -39,6 +41,7 @@ export function DocumentsModal({
   projectName: string;
   onClose: () => void;
 }) {
+  const { isGuest } = useAuth();
   const [documents, setDocuments] = useState<ProjectDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +136,36 @@ export function DocumentsModal({
   const grouped = TYPE_ORDER.map((t) => ({ type: t, items: documents.filter((d) => d.type === t) })).filter(
     (g) => g.items.length > 0,
   );
+
+  // Documents are uploaded to the server and are too large for browser
+  // storage, so guests get an explanation instead of the upload form.
+  if (isGuest) {
+    return (
+      <ModalOverlay onClose={onClose} maxWidthClassName="max-w-2xl">
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-[0_16px_48px_-8px_rgba(15,15,15,0.16)] sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <h3 className="text-lg font-semibold text-text">Dokument</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Stäng"
+              className="flex h-11 w-11 items-center justify-center rounded-lg bg-transparent text-muted hover:bg-primary-light hover:text-text"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="mt-4">
+            <GuestLockedFeature
+              title="Dokumentuppladdning kräver ett konto"
+              explanation="Dokument som dödsfallsintyg och testamente sparas säkert på vår server, inte i webbläsaren. Därför går det inte att ladda upp dokument utan konto. Det du redan har gjort följer med när du skapar kontot."
+              actionLabel="Skapa konto för att ladda upp dokument"
+              onNavigate={onClose}
+            />
+          </div>
+        </div>
+      </ModalOverlay>
+    );
+  }
 
   return (
     <ModalOverlay onClose={onClose} maxWidthClassName="max-w-2xl">
