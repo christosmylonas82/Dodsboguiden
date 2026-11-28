@@ -8,6 +8,8 @@ import { Avatar } from './Avatar';
 import { HelpIcon } from './HelpIcon';
 import { ModalOverlay } from './ModalOverlay';
 import { DeleteMemberConfirmModal } from './DeleteMemberConfirmModal';
+import { useAuth } from '../context/AuthContext';
+import { GuestLockedFeature } from '../guest/GuestLockedFeature';
 
 export function MembersModal({
   projectId,
@@ -32,6 +34,7 @@ export function MembersModal({
   onInvitationRevoked: (invitationId: string) => void;
   onInvited: (email: string) => Promise<void>;
 }) {
+  const { isGuest } = useAuth();
   const [memberToDelete, setMemberToDelete] = useState<ProjectMember | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,31 +87,44 @@ export function MembersModal({
           </div>
         </div>
 
-        <form onSubmit={handleInvite} className="mt-5 flex flex-col gap-1.5 border-b border-border pb-5">
-          <label htmlFor="inviteEmail" className="text-sm font-medium text-text">
-            Bjud in ny familjemedlem
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="inviteEmail"
-              type="email"
-              required
-              placeholder="E-postadress"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              className="h-11 flex-1 rounded-lg border border-border px-4 text-text focus:border-2 focus:border-primary focus:outline-none"
+        {isGuest ? (
+          // Invitations are sent by email from the server, so a guest is told
+          // up front instead of filling in the form and hitting an error.
+          <div className="mt-5 border-b border-border pb-5">
+            <GuestLockedFeature
+              title="Skapa ett konto för att bjuda in familjen"
+              explanation="Inbjudningar skickas via e-post och kräver att dödsboet sparas på ditt konto, så att familjen kan arbeta i det tillsammans. Det du redan har gjort följer med när du skapar kontot."
+              actionLabel="Skapa konto för att bjuda in"
+              onNavigate={onClose}
             />
-            <button
-              type="submit"
-              disabled={inviting}
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4.5 text-sm font-medium text-white transition hover:bg-primary-dark disabled:opacity-60"
-            >
-              <TbUserPlus size={18} />
-              {inviting ? 'Bjuder in…' : 'Bjud in'}
-            </button>
           </div>
-          {inviteError && <p className="text-sm text-danger">{inviteError}</p>}
-        </form>
+        ) : (
+          <form onSubmit={handleInvite} className="mt-5 flex flex-col gap-1.5 border-b border-border pb-5">
+            <label htmlFor="inviteEmail" className="text-sm font-medium text-text">
+              Bjud in ny familjemedlem
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="inviteEmail"
+                type="email"
+                required
+                placeholder="E-postadress"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="h-11 flex-1 rounded-lg border border-border px-4 text-text focus:border-2 focus:border-primary focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={inviting}
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4.5 text-sm font-medium text-white transition hover:bg-primary-dark disabled:opacity-60"
+              >
+                <TbUserPlus size={18} />
+                {inviting ? 'Bjuder in…' : 'Bjud in'}
+              </button>
+            </div>
+            {inviteError && <p className="text-sm text-danger">{inviteError}</p>}
+          </form>
+        )}
 
         <p className="mt-5 text-xs font-medium uppercase tracking-wide text-muted">Medlemmar ({members.length})</p>
         <ul className="mt-2 flex flex-col gap-3">

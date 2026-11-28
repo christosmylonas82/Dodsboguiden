@@ -44,12 +44,20 @@ test('guest flow: landing → checklist, kept locally across reloads, no data se
   expect(apiDataCalls).toEqual([]);
 });
 
-test('document upload is locked in guest mode', async ({ page }) => {
+test('document upload and inviting family are locked in guest mode', async ({ page }) => {
   await startGuestFromLanding(page);
   await createGuestProject(page, 'Doris Dokument');
   await page.getByRole('button', { name: 'Dokument' }).first().click();
   await expect(page.getByRole('button', { name: 'Skapa konto för att ladda upp dokument' })).toBeVisible();
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Inviting needs an account: the guest is told up front, no email form.
+  await page.getByRole('button', { name: 'Bjud in familjemedlem' }).click();
+  await expect(page.getByText('Skapa ett konto för att bjuda in familjen')).toBeVisible();
+  await expect(page.locator('#inviteEmail')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Skapa konto för att bjuda in' }).click();
+  await expect(page).toHaveURL(/\/register$/);
 });
 
 test('a rejected bot check starts no session and records nothing', async ({ page }) => {
