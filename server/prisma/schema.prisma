@@ -500,3 +500,20 @@ model QuizResponse {
 
   @@map("quiz_responses")
 }
+
+enum GuestEventType {
+  SESSION_START
+  CONVERSION
+}
+
+// Aggregate-only counter for guest mode ("prova utan konto"). Deliberately
+// carries no guestId, IP, user id or any other linkable identifier: a row
+// records only that one human-verified event of this type happened.
+model GuestStat {
+  id        String         @id @default(cuid())
+  eventType GuestEventType @map("event_type")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  @@index([eventType, createdAt])
+  @@map("guest_stats")
+}
