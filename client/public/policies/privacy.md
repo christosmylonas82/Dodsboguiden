@@ -56,7 +56,7 @@ Du kan prova DödsboGuiden utan att skapa konto. Då gäller följande:
 - **Radera:** Du kan när som helst radera gästuppgifterna via Inställningar eller "Avsluta gästläget".
 - **Dokument:** Dokumentuppladdning kräver konto och är avstängd i gästläget.
 - **Anonym räkning:** När ett gästläge startar, och när en gäst senare skapar konto, sparar vi en anonym händelse: bara händelsetypen och tidpunkten. Ingen identifierare, IP-adress eller annan uppgift som kan kopplas till dig eller till ditt senare konto sparas. Vi använder detta enbart för att räkna hur många som provar tjänsten och hur många som sedan skapar konto.
-- **Säkerhetskontroll:** För att räkningen ska stämma och tjänsten inte ska missbrukas av automatiserade program (bottar) används Cloudflare Turnstile när gästläget startar och när gästdata flyttas till ett nytt konto. Cloudflare analyserar då tekniska signaler från webbläsaren och din IP-adress för att avgöra om det är en människa. Vi får bara tillbaka svaret ja eller nej.
+- **Säkerhetskontroll:** För att räkningen ska stämma och tjänsten inte ska missbrukas av automatiserade program (bottar) används Cloudflare Turnstile när gästläget startar och när gästdata flyttas till ett nytt konto. Cloudflare analyserar då tekniska signaler från webbläsaren och din IP-adress för att avgöra om det är en människa. Vi får bara tillbaka svaret ja eller nej. Kontrollen körs i osynligt läge, så du ser normalt ingenting av den. Cloudflares behandling regleras av [Cloudflare Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/).
 - **När du skapar konto:** Om du skapar ett konto från gästläget flyttas dina gästuppgifter till kontot efter att du har verifierat din e-postadress och loggat in. Först när vår server har bekräftat att allt är sparat raderas den lokala kopian. Därefter gäller denna policy för uppgifterna som för all annan kontodata.
 
 ---
@@ -149,7 +149,7 @@ Vi använder följande tjänster för att driften ska fungera:
 | Tjänst | Vad den gör | Lokation |
 |--------|-------------|----------|
 | Railway.app | Kör servern och databasen | USA |
-| Cloudflare Turnstile | Säkerhetskontroll mot bottar i gästläget (behandlar webbläsarsignaler och IP-adress för kontrollen) | Globalt, bl.a. USA |
+| Cloudflare Turnstile | Säkerhetskontroll mot bottar i gästläget (behandlar webbläsarsignaler och IP-adress för kontrollen). Se [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/) | Globalt, bl.a. USA |
 
 **Notera:**
 - Dessa tjänster behandlar data endast på våra instruktioner
