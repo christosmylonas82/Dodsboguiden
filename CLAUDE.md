@@ -10,6 +10,9 @@ This project is tracked in Git and pushed to GitHub (`christosmylonas82/Dodsbogu
 - **Push immediately after every commit.** A commit sitting only in the local working copy is not safe — GitHub is the durable copy. Never let commits accumulate locally; push right away, every time.
 - **Write clean, descriptive commit messages that explain *why*, not just *what*.** A future reader (human or Claude, in a later session with no memory of this one) should understand the reasoning from the message alone.
 - Treat "commit and push" as the automatic follow-up after every meaningful change, without needing to be asked each time — unless work is explicitly WIP/experimental and shouldn't be pushed yet.
+- **In long, multi-step tasks, commit each finished step as you go** (e.g. a dependency upgrade, then a bug fix, then a feature — three commits pushed in turn), never one big commit at the end.
+- **Commit message format:** a short subject line in the imperative with a scope prefix matching the history (`security(server): …`, `deps(client): …`, `fix: …`), a blank line, then a body explaining the reason, the trade-offs and how it was verified.
+- **Before ending a session or handing back to the user,** check that `git status` is clean (apart from intentionally untracked files) and that nothing is unpushed (`git log origin/<branch>..HEAD` is empty), on both the working branch and `master`.
 - The point of this cadence is continuity: regular commits + pushes mean the current state of the project is never sitting only in an uncommitted working directory. If a session ends unexpectedly (crash, interruption, context loss), the worst-case loss is the small increment since the last commit and push — never the whole session's work, and never the ability to know what state the project is in.
 
 ### Repo layout used this project
