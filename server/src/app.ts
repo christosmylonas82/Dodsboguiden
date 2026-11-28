@@ -23,6 +23,16 @@ export const app = express();
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.TRUST_PROXY === 'true' ? 1 : 0));
 app.set('trust proxy', trustProxyHops);
 
+app.disable('x-powered-by');
+// This server only ever answers with JSON, so it should never be sniffed as
+// HTML, framed, or leak its URLs (which carry project slugs) via Referer.
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
 const allowedOrigins = getAllowedOrigins();
 
 app.use(
