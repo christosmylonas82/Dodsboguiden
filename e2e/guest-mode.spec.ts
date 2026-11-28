@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API_URL } from './playwright.config';
+import { API_URL, CLIENT_NO_KEY_URL } from './playwright.config';
 import {
   createGuestProject,
   db,
@@ -86,4 +86,21 @@ test('a blocked Turnstile script shows an error and never falls back to unguarde
   await expect(page).toHaveURL(/\/login$/);
   expect(await guestStorageKeys(page)).toEqual([]);
   expect(statsCalled).toBe(false);
+});
+
+test('without a site key the guest button is disabled (fail closed)', async ({ page }) => {
+  const outbound: string[] = [];
+  page.on('request', (req) => {
+    if (/challenges\.cloudflare\.com|\/api\/stats\//.test(req.url())) outbound.push(req.url());
+  });
+
+  await page.goto(`${CLIENT_NO_KEY_URL}/login`);
+  await dismissOverlays(page);
+  const button = page.getByRole('button', { name: 'Prova utan konto' });
+  await expect(button).toBeDisabled();
+  await expect(page.getByText('Gästläget är tillfälligt otillgängligt.')).toBeVisible();
+
+  await button.click({ force: true });
+  expect(await guestStorageKeys(page)).toEqual([]);
+  expect(outbound).toEqual([]);
 });

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { PolicyModal } from '../components/PolicyModal';
 import { ApiError } from '../lib/api';
 import { hasGuestSession } from './guestSession';
-import { TurnstileError, turnstileErrorMessage } from './useTurnstile';
+import { isTurnstileConfigured, TurnstileError, turnstileErrorMessage } from './useTurnstile';
 
 const NEUTRAL_ERROR = 'Vi kunde inte starta gästläget just nu. Försök igen om en stund.';
 
@@ -54,6 +54,9 @@ export function TryAsGuestButton({
 
   if (user) return null;
   const resuming = hasGuestSession();
+  // Without a site key no bot check can run, so a new guest session can't be
+  // started at all (fail closed). Resuming local data needs no check.
+  const unavailable = !resuming && !isTurnstileConfigured();
 
   async function handleClick() {
     setError(null);
@@ -73,12 +76,18 @@ export function TryAsGuestButton({
       <button
         type="button"
         onClick={handleClick}
-        disabled={pending}
-        className={`${VARIANTS[variant].button} disabled:opacity-60`}
+        disabled={pending || unavailable}
+        aria-describedby={unavailable ? 'guest-unavailable' : undefined}
+        className={`${VARIANTS[variant].button} disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {pending ? 'Startar…' : resuming ? 'Fortsätt utan konto' : 'Prova utan konto'}
       </button>
-      {showHint && !error && !resuming && (
+      {unavailable && (
+        <p id="guest-unavailable" className={`mt-2 max-w-sm text-center text-sm ${VARIANTS[variant].error}`}>
+          Gästläget är tillfälligt otillgängligt.
+        </p>
+      )}
+      {showHint && !unavailable && !error && !resuming && (
         <p className="mt-1.5 text-center text-xs text-muted">
           Inget konto behövs. Uppgifterna sparas bara i din webbläsare.{' '}
           <button

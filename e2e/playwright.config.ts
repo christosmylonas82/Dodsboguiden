@@ -7,9 +7,12 @@ import { defineConfig } from '@playwright/test';
 // is needed. Run with: npm run test:e2e
 const API_PORT = 4100;
 const CLIENT_PORT = 5180;
+const CLIENT_NO_KEY_PORT = 5181;
 
 export const API_URL = `http://localhost:${API_PORT}`;
 export const CLIENT_URL = `http://localhost:${CLIENT_PORT}`;
+/** Same client built without a Turnstile site key, to prove guest mode fails closed. */
+export const CLIENT_NO_KEY_URL = `http://localhost:${CLIENT_NO_KEY_PORT}`;
 
 export default defineConfig({
   testDir: '.',
@@ -49,6 +52,19 @@ export default defineConfig({
         VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000BB',
         // The E2E run exercises guest mode only; keep the login page free of
         // third-party sign-in widgets.
+        VITE_GOOGLE_CLIENT_ID: '',
+        VITE_FACEBOOK_APP_ID: '',
+      },
+    },
+    {
+      command: `npx vite --port ${CLIENT_NO_KEY_PORT} --strictPort`,
+      cwd: '../client',
+      url: CLIENT_NO_KEY_URL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        VITE_API_BASE_URL: `${API_URL}/api`,
+        VITE_TURNSTILE_SITE_KEY: '',
         VITE_GOOGLE_CLIENT_ID: '',
         VITE_FACEBOOK_APP_ID: '',
       },

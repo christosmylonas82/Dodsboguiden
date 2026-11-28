@@ -11,6 +11,11 @@ const TOKEN_TIMEOUT_MS = 60_000;
 
 export type TurnstileAction = 'guest_session' | 'guest_conversion';
 
+/** False when the build has no site key: guest mode must then stay closed. */
+export function isTurnstileConfigured(): boolean {
+  return Boolean(SITE_KEY);
+}
+
 export type TurnstileErrorKind = 'not-configured' | 'script-blocked' | 'challenge-failed';
 
 export class TurnstileError extends Error {
