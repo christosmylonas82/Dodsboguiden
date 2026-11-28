@@ -27,6 +27,8 @@ The server and the client deploy through **different services**, both triggered 
 - **Server/API** (`server/`) — deploys on **Railway**, project `dodsboguiden`, service `dodsboguiden-server`. Railway builds via `railway.json` (`npm run build --workspace=server`, `npm run start --workspace=server`) and watches `master`. Confirm with `railway status` (after `railway service dodsboguiden-server` if a different service is linked) or `railway deployment list`.
 - **Client** (`client/`) — deploys on **Vercel**, project `dodsboguiden-client`, production domain **https://www.dodsboguiden.nu**. Vercel builds via the root `vercel.json` (`npm run build`, output `client/dist`) and auto-deploys on push: `master` → Production, other branches (e.g. `design/notion-v2`) → Preview. Confirm with `vercel ls dodsboguiden-client`.
 
+**Content Security Policy:** the client's CSP lives in the root `vercel.json` and allowlists the Railway API origin, Google Identity Services and the Facebook SDK. If the API domain changes or a new third-party script, font, iframe or API is added, update the CSP too, or the browser will silently block it (look for "Refused to…" in the console).
+
 Both happen automatically from the standard push sequence above — no extra step needed — but when verifying a UI change is actually live, check **www.dodsboguiden.nu** (Vercel), not the Railway server URL, which serves the API only and has no frontend (`Cannot GET /` there is expected/normal).
 
 ## 🏢 Dödsboguiden - Multi-Agent Team
