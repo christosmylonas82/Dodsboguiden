@@ -41,6 +41,20 @@ function slugify(name: string): string {
   );
 }
 
+// Every value interpolated into the PDF templates below is user-entered data
+// (contact names, inventory notes, deceased's name...) that other project
+// members wrote. innerHTML parses it as markup even on a detached element, so
+// an unescaped `<img src=x onerror=...>` would run script in the exporting
+// user's session — and with the JWT in localStorage, steal it.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -77,12 +91,12 @@ export async function exportTableToPdf(opts: ExportTableOptions): Promise<void> 
   container.style.color = '#1a1a1a';
 
   const headerHtml = opts.headers
-    .map((h) => `<th style="text-align:left;border-bottom:2px solid #333;padding:6px 10px;font-size:12px;">${h}</th>`)
+    .map((h) => `<th style="text-align:left;border-bottom:2px solid #333;padding:6px 10px;font-size:12px;">${escapeHtml(h)}</th>`)
     .join('');
   const rowsHtml = opts.rows
     .map(
       (row) =>
-        `<tr>${row.map((cell) => `<td style="border-bottom:1px solid #ddd;padding:6px 10px;font-size:12px;">${cell}</td>`).join('')}</tr>`,
+        `<tr>${row.map((cell) => `<td style="border-bottom:1px solid #ddd;padding:6px 10px;font-size:12px;">${escapeHtml(cell)}</td>`).join('')}</tr>`,
     )
     .join('');
 
@@ -90,7 +104,7 @@ export async function exportTableToPdf(opts: ExportTableOptions): Promise<void> 
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
       <img src="${dodsboguidenLogo}" style="height:28px;width:auto;flex-shrink:0;" />
       <div>
-        <h1 style="font-size:20px;margin:0 0 4px;">${opts.title} - ${opts.deceasedName}</h1>
+        <h1 style="font-size:20px;margin:0 0 4px;">${escapeHtml(opts.title)} - ${escapeHtml(opts.deceasedName)}</h1>
         <p style="font-size:12px;color:#666;margin:0;">Exporterat: ${new Date().toLocaleDateString('sv-SE')}</p>
       </div>
     </div>
@@ -104,7 +118,7 @@ export async function exportTableToPdf(opts: ExportTableOptions): Promise<void> 
              ${opts.footerLines
                .map(
                  (line, i) =>
-                   `<p style="font-size:${i === opts.footerLines!.length - 1 ? 15 : 13}px;font-weight:bold;margin:4px 0;">${line}</p>`,
+                   `<p style="font-size:${i === opts.footerLines!.length - 1 ? 15 : 13}px;font-weight:bold;margin:4px 0;">${escapeHtml(line)}</p>`,
                )
                .join('')}
            </div>`
@@ -155,15 +169,15 @@ interface GdprExportPayload {
 
 function sectionTable(headers: string[], rows: string[][], emptyLabel: string): string {
   if (rows.length === 0) {
-    return `<p style="font-size:12px;color:#666;margin:0 0 16px;">${emptyLabel}</p>`;
+    return `<p style="font-size:12px;color:#666;margin:0 0 16px;">${escapeHtml(emptyLabel)}</p>`;
   }
   const headerHtml = headers
-    .map((h) => `<th style="text-align:left;border-bottom:2px solid #333;padding:5px 8px;font-size:11px;">${h}</th>`)
+    .map((h) => `<th style="text-align:left;border-bottom:2px solid #333;padding:5px 8px;font-size:11px;">${escapeHtml(h)}</th>`)
     .join('');
   const rowsHtml = rows
     .map(
       (row) =>
-        `<tr>${row.map((cell) => `<td style="border-bottom:1px solid #ddd;padding:5px 8px;font-size:11px;">${cell}</td>`).join('')}</tr>`,
+        `<tr>${row.map((cell) => `<td style="border-bottom:1px solid #ddd;padding:5px 8px;font-size:11px;">${escapeHtml(cell)}</td>`).join('')}</tr>`,
     )
     .join('');
   return `
@@ -181,7 +195,7 @@ export async function exportGdprDataToPdf(payload: GdprExportPayload): Promise<v
   container.style.color = '#1a1a1a';
 
   const sectionHeading = (title: string) =>
-    `<h2 style="font-size:15px;margin:20px 0 8px;">${title}</h2>`;
+    `<h2 style="font-size:15px;margin:20px 0 8px;">${escapeHtml(title)}</h2>`;
 
   container.innerHTML = `
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
