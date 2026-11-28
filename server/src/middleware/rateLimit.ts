@@ -27,12 +27,12 @@ export function rateLimit(name: string, options: RateLimitOptions) {
     const now = Date.now();
     const attempts = (bucket.get(ip) ?? []).filter((timestamp) => now - timestamp < options.windowMs);
 
-    console.log(`[rate-limit:${name}] attempt from ${ip} at ${new Date(now).toISOString()} (${attempts.length + 1}/${options.max})`);
 
     if (attempts.length >= options.max) {
       const retryAfterMs = options.windowMs - (now - attempts[0]);
       const retryAfterMinutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
-      console.warn(`[rate-limit:${name}] blocked ${ip}, retry in ${retryAfterMinutes}m`);
+      // The IP is only used as an in-memory key; it never goes to the logs.
+      console.warn(`[rate-limit:${name}] blocked a client, retry in ${retryAfterMinutes}m`);
       next(new HttpError(429, options.message(retryAfterMinutes)));
       return;
     }

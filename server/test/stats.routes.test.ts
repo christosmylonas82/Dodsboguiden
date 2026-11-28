@@ -142,3 +142,22 @@ describe('POST /api/stats/guest-conversion', () => {
     expect(prismaMock.guestStat.create).toHaveBeenCalledWith({ data: { eventType: 'CONVERSION' } });
   });
 });
+
+describe('logging', () => {
+  it('never writes the client IP or the token to the logs', async () => {
+    mockCloudflare();
+    const ip = freshIp();
+    for (let i = 0; i < 11; i++) {
+      await request(app)
+        .post('/api/stats/guest-session')
+        .set('X-Forwarded-For', ip)
+        .send({ turnstileToken: 'valid-guest_session' });
+    }
+    const logged = [console.log, console.warn, console.error]
+      .flatMap((fn) => (fn as unknown as { mock: { calls: unknown[][] } }).mock.calls)
+      .flat()
+      .join(' ');
+    expect(logged).not.toContain(ip);
+    expect(logged).not.toContain('valid-guest_session');
+  });
+});
