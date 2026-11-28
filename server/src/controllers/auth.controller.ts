@@ -63,7 +63,6 @@ const registerSchema = z.object({
 
 export async function register(req: Request, res: Response) {
   const body = registerSchema.parse(req.body);
-  console.log(`[register] Registration started for ${body.email}`);
 
   const passwordError = validatePassword(body.password);
   if (passwordError) {
@@ -88,14 +87,12 @@ export async function register(req: Request, res: Response) {
   const verificationToken = await createEmailVerificationToken(user.id);
   const verifyLink = `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/auth/verify?token=${verificationToken}`;
 
-  console.log(`[register] Verify link: ${verifyLink}`);
-  console.log(`[register] Sending verification email to ${user.email}`);
   sendVerificationEmail(user.email, user.name, verifyLink)
     .then((sent) => {
       if (sent) {
-        console.log(`[register] Email sent successfully to ${user.email}`);
+        console.log('[register] Verification email sent');
       } else {
-        console.error(`[register] Email send failed: sendVerificationEmail returned false for ${user.email}`);
+        console.error('[register] Verification email failed to send');
       }
     })
     .catch((err) => console.error(`[register] Email send failed: ${err instanceof Error ? err.message : err}`));
@@ -130,13 +127,12 @@ export async function verifyEmail(req: Request, res: Response) {
   // Link any pending project invites sent to this email before they registered.
   await claimPendingAccessForEmail(user.id, user.email);
 
-  console.log(`[verify] Sending welcome email to ${user.email}`);
   sendWelcomeEmail(user.email, user.name)
     .then((sent) => {
       if (sent) {
-        console.log(`[verify] Email sent successfully to ${user.email}`);
+        console.log('[verify] Welcome email sent');
       } else {
-        console.error(`[verify] Email send failed: sendWelcomeEmail returned false for ${user.email}`);
+        console.error('[verify] Welcome email failed to send');
       }
     })
     .catch((err) => console.error(`[verify] Email send failed: ${err instanceof Error ? err.message : err}`));

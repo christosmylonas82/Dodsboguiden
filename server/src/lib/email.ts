@@ -65,9 +65,6 @@ async function send(to: string, subject: string, html: string, text: string, rep
     return true;
   }
 
-  console.log(`From email about to send: ${fromEmail}`);
-  console.log(`From name about to send: ${fromName}`);
-
   try {
     await sgMail.send({ to, from: { email: fromEmail, name: fromName }, replyTo, subject, text, html });
     return true;
@@ -78,7 +75,7 @@ async function send(to: string, subject: string, html: string, text: string, rep
         : err instanceof Error
           ? err.message
           : err;
-    console.error(`[email] Failed to send "${subject}" to ${to}:`, detail);
+    console.error(`[email] Failed to send "${subject}":`, detail);
     return false;
   }
 }
@@ -131,9 +128,6 @@ export async function sendDeadlineReminderEmail(
 }
 
 export async function sendVerificationEmail(email: string, name: string, verifyLink: string): Promise<boolean> {
-  console.log(`From email about to send: ${fromEmail}`);
-  console.log(`From name about to send: ${fromName}`);
-
   const safeName = escapeHtml(name);
   const safeLink = escapeHtml(verifyLink);
 
