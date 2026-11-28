@@ -76,6 +76,11 @@ describe('verifyTurnstile', () => {
     await expect(verifyTurnstile('token', undefined, 'guest_conversion')).resolves.toBe(false);
   });
 
+  it('accepts a response without an action (Cloudflare testing keys report none)', async () => {
+    mockSiteverify({ success: true, metadata: { result_with_testing_key: true } });
+    await expect(verifyTurnstile('token', undefined, 'guest_session')).resolves.toBe(true);
+  });
+
   it('never logs the token or the IP', async () => {
     mockSiteverify({ success: false, 'error-codes': ['invalid-input-response'] });
     await verifyTurnstile('secret-token-value', '198.51.100.23');

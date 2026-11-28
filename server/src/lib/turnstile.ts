@@ -41,7 +41,9 @@ export async function verifyTurnstile(token: string, ip?: string, expectedAction
     }
 
     const data = (await res.json()) as SiteverifyResponse;
-    const actionMatches = !expectedAction || data.action === expectedAction;
+    // Real tokens echo the action the widget was rendered with; Cloudflare's
+    // testing keys return none, so only a reported, different action fails.
+    const actionMatches = !expectedAction || !data.action || data.action === expectedAction;
     const success = data.success === true && actionMatches;
     const errorCodes = [...(data['error-codes'] ?? []), ...(data.success && !actionMatches ? ['action-mismatch'] : [])];
     console.log(`[turnstile] success=${success} error-codes=${errorCodes.join(',') || 'none'}`);
