@@ -3,6 +3,9 @@ import { apiFetch, ApiError, clearToken, getToken, setToken } from '../lib/api';
 import type { User } from '../lib/types';
 import { clearGuestSession, createGuestSession, hasGuestSession } from '../guest/guestSession';
 import { getTurnstileToken } from '../guest/useTurnstile';
+import { isEligibleForGuestMigration, migrateGuestData } from '../guest/migrateGuestData';
+
+export type GuestMigrationStatus = 'idle' | 'running' | 'done' | 'failed';
 
 interface AuthContextValue {
   user: User | null;
@@ -22,6 +25,10 @@ interface AuthContextValue {
   startGuestSession: () => Promise<void>;
   /** Deletes all guest data from this browser and leaves guest mode. */
   endGuestSession: () => void;
+  /** Progress of moving guest data into a newly created account. */
+  guestMigration: GuestMigrationStatus;
+  retryGuestMigration: () => void;
+  dismissGuestMigration: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -29,6 +36,25 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guestMigration, setGuestMigration] = useState<GuestMigrationStatus>('idle');
+
+  /** Every successful sign-in lands here, so guest data can follow a new account. */
+  function signedIn(signedInUser: User) {
+    setUser(signedInUser);
+    if (isEligibleForGuestMigration(signedInUser)) runGuestMigration();
+  }
+
+  async function runGuestMigration() {
+    setGuestMigration('running');
+    try {
+      const outcome = await migrateGuestData();
+      // 'skipped' = another tab (or React's dev double-run) is already importing.
+      setGuestMigration((current) => (outcome === 'imported' ? 'done' : current === 'running' ? 'idle' : current));
+    } catch {
+      // The local copy is untouched; the user can retry from the notice.
+      setGuestMigration('failed');
+    }
+  }
 
   useEffect(() => {
     if (!getToken()) {
@@ -41,9 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     apiFetch<User>('/auth/me')
-      .then(setUser)
+      .then(signedIn)
       .catch(() => clearToken())
       .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadGuestUser() {
@@ -84,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
     setToken(data.token);
-    setUser(data.user);
+    signedIn(data.user);
   }
 
   async function loginWithGoogle(idToken: string) {
@@ -93,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ idToken }),
     });
     setToken(data.token);
-    setUser(data.user);
+    signedIn(data.user);
   }
 
   async function loginWithFacebook(accessToken: string) {
@@ -102,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ accessToken }),
     });
     setToken(data.token);
-    setUser(data.user);
+    signedIn(data.user);
     return { emailRequired: data.emailRequired };
   }
 
@@ -157,6 +184,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isGuest: Boolean(user?.isGuest),
         startGuestSession,
         endGuestSession,
+        guestMigration,
+        retryGuestMigration: runGuestMigration,
+        dismissGuestMigration: () => setGuestMigration('idle'),
       }}
     >
       {children}

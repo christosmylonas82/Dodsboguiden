@@ -16,7 +16,11 @@ export function DashboardPage() {
   const [tipsModalOpen, setTipsModalOpen] = useState(false);
 
   useEffect(() => {
-    apiFetch<ProjectSummary[]>('/projects').then(setProjects).catch(() => setProjects([]));
+    const load = () => apiFetch<ProjectSummary[]>('/projects').then(setProjects).catch(() => setProjects([]));
+    load();
+    // Fired when guest data has just been imported into the account.
+    window.addEventListener('dodsbo:projects-changed', load);
+    return () => window.removeEventListener('dodsbo:projects-changed', load);
   }, []);
 
   useEffect(() => {

@@ -9,6 +9,7 @@ import contactRoutes from './routes/contact.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import quizRoutes from './routes/quiz.routes.js';
 import statsRoutes from './routes/stats.routes.js';
+import importRoutes from './routes/import.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { getAllowedOrigins } from './lib/clientOrigin.js';
 
@@ -59,5 +60,6 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/quiz', quizRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/import', importRoutes);
 
 app.use(errorHandler);

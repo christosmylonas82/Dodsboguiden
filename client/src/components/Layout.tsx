@@ -39,6 +39,7 @@ import { useCookieConsent } from '../hooks/useCookieConsent';
 import { useTheme } from '../hooks/useTheme';
 import { GuestBanner } from '../guest/GuestBanner';
 import { EndGuestSessionModal } from '../guest/EndGuestSessionModal';
+import { GuestMigrationNotice } from '../guest/GuestMigrationNotice';
 
 const itemClass =
   'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted transition hover:bg-primary-light hover:text-text';
@@ -390,6 +391,7 @@ export function Layout() {
         )}
       </header>
       {isGuest && <GuestBanner />}
+      <GuestMigrationNotice />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         <Outlet />
       </main>
