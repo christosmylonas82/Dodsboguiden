@@ -149,8 +149,32 @@ const loginSchema = z.object({
   password: z.string(),
 });
 
+const ACCOUNT_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const ACCOUNT_LOCKOUT_MAX_FAILURES = 10;
+
+/**
+ * The per-IP limiter on /login can't stop a password-guessing run spread over
+ * many IPs against one account, so failures are also counted per email. Counted
+ * for unknown emails too, so the 429 doesn't reveal whether an account exists.
+ */
+async function assertAccountNotLocked(email: string) {
+  const since = new Date(Date.now() - ACCOUNT_LOCKOUT_WINDOW_MS);
+  const lastSuccess = await prisma.authEvent.findFirst({
+    where: { email, action: 'login_success', timestamp: { gte: since } },
+    orderBy: { timestamp: 'desc' },
+    select: { timestamp: true },
+  });
+  const failures = await prisma.authEvent.count({
+    where: { email, action: 'login_failed', timestamp: { gte: lastSuccess?.timestamp ?? since } },
+  });
+  if (failures >= ACCOUNT_LOCKOUT_MAX_FAILURES) {
+    throw new HttpError(429, 'Too many failed login attempts for this account. Try again in 15 minutes');
+  }
+}
+
 export async function login(req: Request, res: Response) {
   const body = loginSchema.parse(req.body);
+  await assertAccountNotLocked(body.email);
 
   const user = await prisma.user.findUnique({ where: { email: body.email } });
   if (!user || user.deletedAt) {

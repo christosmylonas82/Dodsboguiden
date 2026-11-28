@@ -176,6 +176,7 @@ model AuthEvent {
   user User? @relation(fields: [userId], references: [id])
 
   @@index([timestamp])
+  @@index([email, timestamp])
   @@index([userId])
   @@index([ipAddress])
   @@map("auth_events")
