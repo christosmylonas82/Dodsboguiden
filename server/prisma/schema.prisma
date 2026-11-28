@@ -108,6 +108,9 @@ model User {
   facebookId     String?  @unique @map("facebook_id")
   profilePicture String?  @map("profile_picture")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  // JWTs issued before this instant are rejected (set on password change/reset),
+  // so a leaked 7-day token stops working once the owner changes their password.
+  tokensValidAfter DateTime? @map("tokens_valid_after")
   createdAt    DateTime @default(now()) @map("created_at")
   deletedAt    DateTime? @map("deleted_at")
 

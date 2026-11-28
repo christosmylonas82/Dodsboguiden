@@ -16,6 +16,24 @@ import { verifyGoogleIdToken } from '../lib/googleAuth.js';
 import { verifyFacebookAccessToken } from '../lib/facebookAuth.js';
 import { isPlaceholderEmail, makePlaceholderEmail } from '../lib/placeholderEmail.js';
 
+/**
+ * Link pending project memberships/invites addressed to `email` to this user.
+ * Only call this once the user has *proven* they own the address (verified
+ * link, or a verified Google identity) — otherwise anyone could register or
+ * change their email to a relative's address and inherit access to that
+ * estate's documents and finances.
+ */
+async function claimPendingAccessForEmail(userId: string, email: string) {
+  await prisma.projectMember.updateMany({
+    where: { email, userId: null },
+    data: { userId },
+  });
+  await prisma.invitation.updateMany({
+    where: { invitedEmail: email, invitedUserId: null },
+    data: { invitedUserId: userId },
+  });
+}
+
 function toUserResponse(user: User) {
   return {
     id: user.id,
@@ -67,16 +85,6 @@ export async function register(req: Request, res: Response) {
     },
   });
 
-  // Link any pending project invites sent to this email before they registered.
-  await prisma.projectMember.updateMany({
-    where: { email: body.email, userId: null },
-    data: { userId: user.id },
-  });
-  await prisma.invitation.updateMany({
-    where: { invitedEmail: body.email, invitedUserId: null },
-    data: { invitedUserId: user.id },
-  });
-
   const verificationToken = await createEmailVerificationToken(user.id);
   const verifyLink = `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/auth/verify?token=${verificationToken}`;
 
@@ -118,6 +126,9 @@ export async function verifyEmail(req: Request, res: Response) {
     where: { id: verification.userId },
     data: { emailVerifiedAt: new Date() },
   });
+
+  // Link any pending project invites sent to this email before they registered.
+  await claimPendingAccessForEmail(user.id, user.email);
 
   console.log(`[verify] Sending welcome email to ${user.email}`);
   sendWelcomeEmail(user.email, user.name)
@@ -179,6 +190,13 @@ export async function googleCallback(req: Request, res: Response) {
     throw new HttpError(401, 'Could not verify Google sign-in');
   }
 
+  // Google ID tokens can carry an address the Google account never proved it
+  // owns (e.g. a non-Gmail address added to a Google account). Linking or
+  // creating accounts by such an address would let anyone sign in as its owner.
+  if (!profile.emailVerified) {
+    throw new HttpError(401, 'Your Google account email is not verified');
+  }
+
   let user = await prisma.user.findUnique({ where: { googleId: profile.sub } });
 
   if (!user) {
@@ -187,14 +205,27 @@ export async function googleCallback(req: Request, res: Response) {
       if (existingByEmail.deletedAt) {
         throw new HttpError(401, 'This account has been deleted');
       }
+      // An unverified password account with this email may have been
+      // pre-registered by someone else, waiting for the real owner to verify
+      // it for them. Google just proved who owns the address, so drop any
+      // password set before that proof rather than handing it a verified account.
+      const wasUnverified = !existingByEmail.emailVerifiedAt;
       user = await prisma.user.update({
         where: { id: existingByEmail.id },
         data: {
           googleId: profile.sub,
           profilePicture: profile.picture,
           emailVerifiedAt: existingByEmail.emailVerifiedAt ?? new Date(),
+          ...(wasUnverified && {
+            passwordHash: await hashPassword(crypto.randomUUID() + crypto.randomUUID()),
+            hasPassword: false,
+            tokensValidAfter: new Date(),
+          }),
         },
       });
+      if (wasUnverified) {
+        await claimPendingAccessForEmail(user.id, user.email);
+      }
     } else {
       const randomPassword = crypto.randomUUID() + crypto.randomUUID();
       user = await prisma.user.create({
@@ -211,14 +242,7 @@ export async function googleCallback(req: Request, res: Response) {
         },
       });
 
-      await prisma.projectMember.updateMany({
-        where: { email: profile.email, userId: null },
-        data: { userId: user.id },
-      });
-      await prisma.invitation.updateMany({
-        where: { invitedEmail: profile.email, invitedUserId: null },
-        data: { invitedUserId: user.id },
-      });
+      await claimPendingAccessForEmail(user.id, profile.email);
     }
   } else if (user.deletedAt) {
     throw new HttpError(401, 'This account has been deleted');
@@ -284,14 +308,7 @@ export async function facebookCallback(req: Request, res: Response) {
       // Only match pending invites/memberships when we have a real email — a
       // placeholder address must never be treated as if the user provided it.
       if (profile.email) {
-        await prisma.projectMember.updateMany({
-          where: { email: profile.email, userId: null },
-          data: { userId: user.id },
-        });
-        await prisma.invitation.updateMany({
-          where: { invitedEmail: profile.email, invitedUserId: null },
-          data: { invitedUserId: user.id },
-        });
+        await claimPendingAccessForEmail(user.id, profile.email);
       }
     }
   } else if (user.deletedAt) {
@@ -407,10 +424,18 @@ export async function updateEmail(req: Request, res: Response) {
     throw new HttpError(409, 'This email is already in use');
   }
 
+  // The new address is unproven until its owner clicks the link: invitations
+  // are matched by email, so an unverified change must not unlock them.
   const updated = await prisma.user.update({
     where: { id: userId },
-    data: { email: body.newEmail },
+    data: { email: body.newEmail, emailVerifiedAt: null },
   });
+
+  const verificationToken = await createEmailVerificationToken(userId);
+  const verifyLink = `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/auth/verify?token=${verificationToken}`;
+  sendVerificationEmail(updated.email, updated.name, verifyLink).catch((err) =>
+    console.error(`[updateEmail] Email send failed: ${err instanceof Error ? err.message : err}`),
+  );
 
   res.json(toUserResponse(updated));
 }
@@ -439,12 +464,13 @@ export async function updatePassword(req: Request, res: Response) {
     throw new HttpError(401, 'Incorrect current password');
   }
 
-  await prisma.user.update({
+  // Revoke every other session; hand this one a fresh token so it stays signed in.
+  const updated = await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash: await hashPassword(body.newPassword) },
+    data: { passwordHash: await hashPassword(body.newPassword), tokensValidAfter: new Date() },
   });
 
-  res.json({ success: true });
+  res.json({ success: true, token: signToken({ userId: updated.id, role: updated.role }) });
 }
 
 const resetPasswordSchema = z.object({
@@ -467,7 +493,7 @@ export async function resetPassword(req: Request, res: Response) {
 
   await prisma.user.update({
     where: { id: reset.userId },
-    data: { passwordHash: await hashPassword(body.newPassword) },
+    data: { passwordHash: await hashPassword(body.newPassword), tokensValidAfter: new Date() },
   });
 
   res.json({ success: true });

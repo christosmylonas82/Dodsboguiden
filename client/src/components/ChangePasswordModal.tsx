@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { apiFetch, ApiError } from '../lib/api';
+import { apiFetch, ApiError, setToken } from '../lib/api';
 import { ModalOverlay } from './ModalOverlay';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { isPasswordValid, PASSWORD_REQUIREMENTS_MESSAGE } from '../lib/passwordRequirements';
@@ -26,10 +26,13 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
     setSubmitting(true);
     try {
-      await apiFetch('/auth/password', {
+      // Changing the password revokes all older sessions, this one included —
+      // swap in the fresh token the server hands back so we stay signed in.
+      const { token } = await apiFetch<{ token: string }>('/auth/password', {
         method: 'PUT',
         body: JSON.stringify({ currentPassword, newPassword }),
       });
+      setToken(token);
       onClose();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Kunde inte ändra lösenord');

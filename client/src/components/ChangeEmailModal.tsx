@@ -82,6 +82,11 @@ export function ChangeEmailModal({
               />
             </div>
           )}
+          {requiresPassword && (
+            <p className="text-sm text-muted">
+              Vi skickar en verifieringslänk till den nya adressen. Du behöver klicka på den innan du loggar in nästa gång.
+            </p>
+          )}
           {error && <p className="text-sm text-danger">{error}</p>}
           <div className="mt-1 flex justify-end gap-3">
             <button

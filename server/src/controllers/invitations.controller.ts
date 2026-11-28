@@ -3,6 +3,15 @@ import { prisma } from '../lib/prisma.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { logActivity } from '../lib/activity.js';
 
+/**
+ * An invitation addressed by email belongs to whoever has *proven* they own that
+ * address. Without the verification check, changing your email to a relative's
+ * would be enough to see and accept invitations meant for them.
+ */
+function ownsInvitedEmail(user: { email: string; emailVerifiedAt: Date | null }, invitedEmail: string | null) {
+  return Boolean(user.emailVerifiedAt) && invitedEmail === user.email;
+}
+
 async function findOwnedInvitation(invitationId: string, userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
@@ -10,7 +19,7 @@ async function findOwnedInvitation(invitationId: string, userId: string) {
   }
 
   const invitation = await prisma.invitation.findUnique({ where: { id: invitationId } });
-  if (!invitation || (invitation.invitedUserId !== userId && invitation.invitedEmail !== user.email)) {
+  if (!invitation || (invitation.invitedUserId !== userId && !ownsInvitedEmail(user, invitation.invitedEmail))) {
     throw new HttpError(404, 'Invitation not found');
   }
 
@@ -28,7 +37,7 @@ export async function listMyInvitations(req: Request, res: Response) {
 
   const invitations = await prisma.invitation.findMany({
     where: {
-      OR: [{ invitedUserId: userId }, { invitedEmail: user.email }],
+      OR: user.emailVerifiedAt ? [{ invitedUserId: userId }, { invitedEmail: user.email }] : [{ invitedUserId: userId }],
     },
     include: {
       project: { select: { id: true, deceasedName: true } },

@@ -252,7 +252,9 @@ export async function inviteMember(req: Request, res: Response) {
       projectId,
       senderUserId: req.user!.userId,
       invitedEmail: body.email,
-      invitedUserId: invitedUser?.id,
+      // Only bind to an account that has proven it owns the address; an
+      // unverified holder picks it up via claimPendingAccessForEmail on verify.
+      invitedUserId: invitedUser?.emailVerifiedAt && !invitedUser.deletedAt ? invitedUser.id : undefined,
       invitationToken: randomUUID(),
       tokenExpiresAt,
     },
