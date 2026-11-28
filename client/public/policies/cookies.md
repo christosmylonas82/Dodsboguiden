@@ -17,6 +17,10 @@ Dessa cookies är helt nödvändiga för att tjänsten ska fungera:
 
 Dessa kan INTE stängas av utan att tjänsten slutar fungera.
 
+### Lokal lagring i gästläget
+
+Om du provar tjänsten utan konto sparas dina uppgifter i webbläsarens lokala lagring (localStorage), under nycklar som börjar med `dodsbo-guest`. De skickas inte till oss och finns kvar tills du raderar dem i Inställningar, avslutar gästläget eller rensar webbläsardata. Säkerhetskontrollen Cloudflare Turnstile körs bara när du startar gästläget eller skapar konto därifrån. Den används för att skilja människor från bottar, inte för marknadsföring eller spårning.
+
 ### Statistik-cookies (valfritt)
 
 Om du godkänner statistik-insamling sparar vi:

@@ -1,7 +1,7 @@
 INTEGRITETSPOLICY för DödsboGuiden
 
-Version: 1.0
-Senast uppdaterad: 18 augusti 2026
+Version: 1.1
+Senast uppdaterad: 28 november 2026
 
 ---
 
@@ -46,6 +46,19 @@ DödsboGuiden är en gratis webbtjänst för dödsbohantering.
 - Biometrisk data
 - Enhetens enhets-ID (IDFA, AAID)
 
+Vi sparar inte din IP-adress. Vid säkerhetskontrollen i gästläget (se 2.5) skickas den dock vidare till Cloudflare för just den kontrollen, och lagras inte hos oss.
+
+### 2.5 Gästläge (prova utan konto)
+
+Du kan prova DödsboGuiden utan att skapa konto. Då gäller följande:
+
+- **Lokal lagring:** Allt du skapar i gästläget (dödsbon, uppgifter, kontakter, anteckningar, ekonomi) sparas bara i din webbläsares lokala lagring (localStorage) på den enhet du använder. Det skickas inte till vår server. Vi kan därför inte se det, och vi kan inte återställa det om det försvinner. Det försvinner om du rensar webbläsardata, och den som använder samma webbläsare kan se det.
+- **Radera:** Du kan när som helst radera gästuppgifterna via Inställningar eller "Avsluta gästläget".
+- **Dokument:** Dokumentuppladdning kräver konto och är avstängd i gästläget.
+- **Anonym räkning:** När ett gästläge startar, och när en gäst senare skapar konto, sparar vi en anonym händelse: bara händelsetypen och tidpunkten. Ingen identifierare, IP-adress eller annan uppgift som kan kopplas till dig eller till ditt senare konto sparas. Vi använder detta enbart för att räkna hur många som provar tjänsten och hur många som sedan skapar konto.
+- **Säkerhetskontroll:** För att räkningen ska stämma och tjänsten inte ska missbrukas av automatiserade program (bottar) används Cloudflare Turnstile när gästläget startar och när gästdata flyttas till ett nytt konto. Cloudflare analyserar då tekniska signaler från webbläsaren och din IP-adress för att avgöra om det är en människa. Vi får bara tillbaka svaret ja eller nej.
+- **När du skapar konto:** Om du skapar ett konto från gästläget flyttas dina gästuppgifter till kontot efter att du har verifierat din e-postadress och loggat in. Först när vår server har bekräftat att allt är sparat raderas den lokala kopian. Därefter gäller denna policy för uppgifterna som för all annan kontodata.
+
 ---
 
 ## 3. VARFÖR SAMLAR VI DATA? (ÄNDAMÅL)
@@ -82,6 +95,9 @@ Du godkänner denna behandling när du registrerar dig. Vi behöver denna data f
 **GDPR Artikel 6(1)(f) — Berättigat intresse:**
 Säkerhet (förhindra missbruk), teknik-drift och debugging, bedrägeri-skydd.
 
+**GDPR Artikel 6(1)(f) — Berättigat intresse (gästläge):**
+Anonym räkning av gästlägen och konverteringar, samt säkerhetskontrollen med Cloudflare Turnstile, för att förstå hur tjänsten används och skydda den mot automatiserat missbruk. Uppgifterna i själva gästläget behandlas bara i din egen webbläsare.
+
 **GDPR Artikel 6(1)(c) — Rättslig förpliktelse:**
 Bokföring enligt lag, myndighetsbegäranden.
 
@@ -95,6 +111,8 @@ Bokföring enligt lag, myndighetsbegäranden.
 | Dödsbon och innehåll | Tills du raderar | Avtalet |
 | Aktivitetslogg (inloggning, åtgärder) | 90 dagar | Säkerhet |
 | Bokförings-data | 6 år | Bokföringslagen |
+| Gästlägets innehåll | Bara i din webbläsare, tills du raderar det eller rensar webbläsardata | Sparas inte hos oss |
+| Anonym gästlägesstatistik (händelsetyp och tidpunkt) | Tills vidare, kan inte kopplas till någon person | Berättigat intresse |
 
 **Auto-purge:** Aktivitetsloggar äldre än 90 dagar raderas automatiskt.
 
@@ -131,6 +149,7 @@ Vi använder följande tjänster för att driften ska fungera:
 | Tjänst | Vad den gör | Lokation |
 |--------|-------------|----------|
 | Railway.app | Kör servern och databasen | USA |
+| Cloudflare Turnstile | Säkerhetskontroll mot bottar i gästläget (behandlar webbläsarsignaler och IP-adress för kontrollen) | Globalt, bl.a. USA |
 
 **Notera:**
 - Dessa tjänster behandlar data endast på våra instruktioner

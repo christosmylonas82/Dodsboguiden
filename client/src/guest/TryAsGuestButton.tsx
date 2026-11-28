@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { PolicyModal } from '../components/PolicyModal';
 import { ApiError } from '../lib/api';
 import { hasGuestSession } from './guestSession';
 import { TurnstileError, turnstileErrorMessage } from './useTurnstile';
@@ -49,6 +50,7 @@ export function TryAsGuestButton({
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   if (user) return null;
   const resuming = hasGuestSession();
@@ -77,7 +79,16 @@ export function TryAsGuestButton({
         {pending ? 'Startar…' : resuming ? 'Fortsätt utan konto' : 'Prova utan konto'}
       </button>
       {showHint && !error && !resuming && (
-        <p className="mt-1.5 text-center text-xs text-muted">Inget konto behövs. Uppgifterna sparas bara i din webbläsare.</p>
+        <p className="mt-1.5 text-center text-xs text-muted">
+          Inget konto behövs. Uppgifterna sparas bara i din webbläsare.{' '}
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            className="bg-transparent p-0 text-xs text-primary-dark underline"
+          >
+            Så hanterar vi gästläget
+          </button>
+        </p>
       )}
       {error && (
         <p role="alert" className={`mt-2 max-w-sm text-center text-sm ${VARIANTS[variant].error}`}>
@@ -86,6 +97,9 @@ export function TryAsGuestButton({
             Försök igen
           </button>
         </p>
+      )}
+      {privacyOpen && (
+        <PolicyModal title="Integritetspolicy" path="/policies/privacy.md" onClose={() => setPrivacyOpen(false)} />
       )}
     </div>
   );
