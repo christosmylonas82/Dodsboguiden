@@ -1,7 +1,7 @@
 INTEGRITETSPOLICY för DödsboGuiden
 
 Version: 1.1
-Senast uppdaterad: 28 november 2026
+Senast uppdaterad: 3 december 2026
 
 ---
 
@@ -136,7 +136,7 @@ Bokföring enligt lag, myndighetsbegäranden.
 - Krypterat under transport (HTTPS)
 
 **Lösenordsåterställning:**
-- Du får en engångs-länk (om e-posttjänst är konfigurerad — i dagsläget levereras länken av en administratör)
+- Du får en engångslänk via e-post (återställer en administratör lösenordet åt dig kan du även få länken direkt av administratören)
 - Länken är giltig i 24 timmar
 - Länken kan bara användas en gång
 
@@ -149,6 +149,7 @@ Vi använder följande tjänster för att driften ska fungera:
 | Tjänst | Vad den gör | Lokation |
 |--------|-------------|----------|
 | Railway.app | Kör servern och databasen | USA |
+| Brevo (Brevo SAS, Frankrike) | Skickar tjänstens e-post: verifiering av e-postadress, lösenordsåterställning, välkomstmejl, inbjudningar till dödsbon samt meddelanden från kontaktformuläret och problemrapporter. Behandlar mottagarens e-postadress, namn och mejlets innehåll. Se [Brevos integritetspolicy](https://www.brevo.com/legal/privacypolicy/) | EU (servrar i Frankrike och Belgien). Vissa underbiträden finns i USA, med standardavtalsklausuler |
 | Cloudflare Turnstile | Säkerhetskontroll mot bottar i gästläget (behandlar webbläsarsignaler och IP-adress för kontrollen). Se [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/) | Globalt, bl.a. USA |
 
 **Notera:**

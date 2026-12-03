@@ -459,8 +459,8 @@ export async function requestPasswordReset(req: Request, res: Response) {
     targetId: userId,
   });
 
-  // No real email provider is configured yet (see lib/email.ts), so the link is
-  // returned here too — otherwise the admin would have no way to actually deliver it.
+  // The link is also emailed (lib/email.ts); it is returned here too so the
+  // admin can deliver it by hand if the email doesn't arrive.
   res.json({ email: user.email, resetLink });
 }
 

@@ -112,8 +112,8 @@ export function AdminUsersPage() {
         <div className="mb-4 rounded-lg border border-border bg-primary-light p-4 text-sm text-text">
           <p className="font-medium">Återställningslänk för {resetLink.email}</p>
           <p className="mt-1 text-xs text-muted">
-            Ingen e-posttjänst är kopplad ännu — kopiera länken och skicka den till användaren manuellt. Giltig i 24
-            timmar.
+            Länken har även skickats till användarens e-post. Kommer mejlet inte fram kan du kopiera länken och skicka
+            den manuellt. Giltig i 24 timmar.
           </p>
           <div className="mt-2 flex items-center gap-2">
             <input
