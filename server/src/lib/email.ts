@@ -1,27 +1,23 @@
-import sgMail from '@sendgrid/mail';
 import { getPrimaryClientOrigin } from './clientOrigin.js';
 
-// Falls back to console-logging the message when SENDGRID_API_KEY isn't set
-// (e.g. local dev), so nothing breaks without SendGrid configured.
-const rawApiKey = process.env.SENDGRID_API_KEY?.trim();
-const fromEmail = process.env.SENDGRID_FROM_EMAIL ?? 'no-reply@dodsboguiden.se';
-const fromName = process.env.SENDGRID_FROM_NAME ?? 'DödsboGuiden';
+// Transactional email goes through Brevo's HTTP API. Configuration is read on
+// every send (not at import) so tests can stub the environment per case.
+//
+// Logging rule: these mails carry verification/reset links (bearer tokens) and
+// personal addresses, so nothing here may log a recipient, a link, a subject or
+// a body — only the outcome, the HTTP status and Brevo's error code.
+const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
+const SEND_TIMEOUT_MS = 10_000;
+// Must be a sender verified in Brevo (Senders, Domains), or Brevo rejects the mail.
+const DEFAULT_FROM_EMAIL = 'noreply@dodsboguiden.nu';
+const DEFAULT_FROM_NAME = 'DödsboGuiden';
 
-// SendGrid keys always look like "SG.xxx.yyy" — a value that doesn't match is
-// almost certainly a copy-paste mistake (e.g. the "KEY = " prefix or quotes
-// pasted along with it). Treat it as unset rather than let every send fail.
-const apiKey = rawApiKey && rawApiKey.startsWith('SG.') ? rawApiKey : undefined;
-
-if (rawApiKey && !apiKey) {
-  console.error(
-    `[email] SENDGRID_API_KEY is set but doesn't start with "SG." — this looks like a copy-paste ` +
-      `mistake (e.g. the variable name or quotes got included in the value). Falling back to the ` +
-      `console-log stub, so verification/reset emails will NOT actually be sent until this is fixed.`,
-  );
-}
-
-if (apiKey) {
-  sgMail.setApiKey(apiKey);
+if (!process.env.BREVO_API_KEY?.trim()) {
+  console.warn('[email] BREVO_API_KEY is not set: emails will NOT be sent (fine for local development).');
+} else if (!process.env.BREVO_API_KEY.trim().startsWith('xkeysib-')) {
+  // Still attempt to send — Brevo's 401 is a clearer signal than silently
+  // not sending — but point at the likely cause (an SMTP key, or quotes pasted in).
+  console.warn('[email] BREVO_API_KEY does not start with "xkeysib-": check that it is an API key, not an SMTP key.');
 }
 
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? 'info@dodsboguiden.se';
@@ -59,23 +55,54 @@ function emailLayout(title: string, bodyHtml: string): string {
   );
 }
 
-async function send(to: string, subject: string, html: string, text: string, replyTo?: string): Promise<boolean> {
+/**
+ * Sends one transactional email. Resolves true when Brevo accepted it, false
+ * when it didn't; never throws. Without BREVO_API_KEY (local development)
+ * nothing is sent, a content-free line is logged and true is returned so
+ * flows like registration keep working.
+ */
+export async function send(to: string, subject: string, html: string, text: string, replyTo?: string): Promise<boolean> {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
   if (!apiKey) {
-    console.log(`[email stub] To: ${to}\nSubject: ${subject}\n\n${text}`);
+    console.log('[email stub] BREVO_API_KEY not set; an email was not sent.');
     return true;
   }
 
+  const payload = {
+    sender: {
+      email: process.env.EMAIL_FROM_ADDRESS?.trim() || DEFAULT_FROM_EMAIL,
+      name: process.env.EMAIL_FROM_NAME?.trim() || DEFAULT_FROM_NAME,
+    },
+    to: [{ email: to }],
+    ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+    subject,
+    htmlContent: html,
+    textContent: text,
+  };
+
   try {
-    await sgMail.send({ to, from: { email: fromEmail, name: fromName }, replyTo, subject, text, html });
-    return true;
+    const res = await fetch(BREVO_ENDPOINT, {
+      method: 'POST',
+      headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    if (res.ok) return true;
+
+    // Only Brevo's machine-readable code: its free-text message can echo the
+    // recipient address back.
+    let code = 'unknown';
+    try {
+      const body = (await res.json()) as { code?: unknown };
+      if (typeof body.code === 'string') code = body.code;
+    } catch {
+      // Non-JSON error body; the status alone will have to do.
+    }
+    console.error(`[email] Brevo rejected the email: HTTP ${res.status} (${code})`);
+    return false;
   } catch (err) {
-    const detail =
-      err && typeof err === 'object' && 'response' in err
-        ? JSON.stringify((err as { response?: { body?: unknown } }).response?.body)
-        : err instanceof Error
-          ? err.message
-          : err;
-    console.error(`[email] Failed to send "${subject}":`, detail);
+    const reason = err instanceof Error ? err.name : 'unknown error';
+    console.error(`[email] Could not reach Brevo: ${reason}`);
     return false;
   }
 }
@@ -84,7 +111,7 @@ export async function sendPasswordResetEmail(email: string, resetLink: string): 
   const safeLink = escapeHtml(resetLink);
   const body =
     `<h1 style="margin:0 0 16px;font-size:20px;color:${BRAND_COLOR};">Återställ ditt lösenord</h1>` +
-    `<p style="margin:0 0 24px;">Klicka på knappen nedan för att återställa ditt lösenord. Länken är giltig i 1 timme.</p>` +
+    `<p style="margin:0 0 24px;">Klicka på knappen nedan för att återställa ditt lösenord. Länken är giltig i 24 timmar.</p>` +
     `<p style="margin:0 0 24px;text-align:center;">` +
     `<a href="${safeLink}" style="display:inline-block;background-color:${BRAND_COLOR};color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:bold;font-size:15px;">Återställ lösenord</a>` +
     `</p>` +
@@ -98,7 +125,7 @@ export async function sendPasswordResetEmail(email: string, resetLink: string): 
     email,
     'Återställ ditt lösenord - DödsboGuiden',
     emailLayout('Återställ ditt lösenord', body),
-    `Klicka på länken för att återställa ditt lösenord (giltig i 1 timme):\n${resetLink}\n\n` +
+    `Klicka på länken för att återställa ditt lösenord (giltig i 24 timmar):\n${resetLink}\n\n` +
       `Om du inte begärde detta kan du bortse från mejlet.\n\n${UNSUBSCRIBE_NOTE}`,
   );
 }
