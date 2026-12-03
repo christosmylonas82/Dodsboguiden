@@ -346,6 +346,7 @@ function RegisterForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState(() => new URLSearchParams(location.search).get('email') ?? '');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -400,6 +401,11 @@ function RegisterForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
       next.password = 'Lösenord är obligatoriskt';
     } else if (!isPasswordValid(password)) {
       next.password = PASSWORD_REQUIREMENTS_MESSAGE;
+    }
+    if (!confirmPassword) {
+      next.confirmPassword = 'Skriv lösenordet en gång till';
+    } else if (confirmPassword !== password) {
+      next.confirmPassword = 'Lösenorden matchar inte';
     }
     if (!consent) {
       next.consent = 'Du måste godkänna användarvillkoren och integritetspolicyn';
@@ -540,12 +546,48 @@ function RegisterForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
           id="registerPassword"
           type="password"
           placeholder="Minst 8 tecken"
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={fieldClass(Boolean(errors.password))}
         />
         {errors.password && <p className="mt-1 text-xs text-danger">{errors.password}</p>}
         {password && <PasswordStrengthMeter password={password} />}
+      </div>
+
+      <div className="mt-4">
+        <label htmlFor="registerPasswordConfirm" className="text-xs font-medium uppercase tracking-wide text-muted">
+          Upprepa lösenord *
+        </label>
+        <input
+          id="registerPasswordConfirm"
+          type="password"
+          placeholder="Skriv lösenordet igen"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (errors.confirmPassword) {
+              setErrors((prev) => {
+                const next = { ...prev };
+                delete next.confirmPassword;
+                return next;
+              });
+            }
+          }}
+          aria-invalid={Boolean(errors.confirmPassword) || (confirmPassword.length > 0 && confirmPassword !== password)}
+          aria-describedby="registerPasswordConfirmHint"
+          className={fieldClass(Boolean(errors.confirmPassword))}
+        />
+        <p id="registerPasswordConfirmHint" aria-live="polite" className="mt-1 text-xs">
+          {errors.confirmPassword ? (
+            <span className="text-danger">{errors.confirmPassword}</span>
+          ) : confirmPassword.length > 0 && confirmPassword.length >= password.length && confirmPassword !== password ? (
+            <span className="text-danger">Lösenorden matchar inte</span>
+          ) : confirmPassword.length > 0 && confirmPassword === password ? (
+            <span className="text-success-dark">✓ Lösenorden matchar</span>
+          ) : null}
+        </p>
       </div>
 
       <div className="mt-5 rounded-xl bg-primary-light p-4 text-sm leading-relaxed text-text">
