@@ -63,7 +63,7 @@ export function InvitationsModal({
 
   return (
     <ModalOverlay onClose={onClose}>
-      <div className="max-h-[80vh] overflow-y-auto rounded-xl border border-border bg-surface p-4 sm:p-6 shadow-[0_16px_48px_-8px_rgba(15,15,15,0.16)]">
+      <div className="max-h-[85dvh] overflow-y-auto rounded-xl border border-border bg-surface p-4 sm:p-6 shadow-[0_16px_48px_-8px_rgba(15,15,15,0.16)]">
         <div className="flex items-start justify-between gap-4">
           <h3 className="text-lg font-semibold text-text">Inbjudningar</h3>
           <div className="flex items-center gap-1">
