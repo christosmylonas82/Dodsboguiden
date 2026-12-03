@@ -1,4 +1,4 @@
-import { TbTrash } from 'react-icons/tb';
+import { TbChevronDown, TbChevronRight, TbTrash } from 'react-icons/tb';
 import type { Task, TaskStatus } from '../lib/types';
 import { Avatar } from './Avatar';
 import { TASK_STATUS_LABELS } from '../lib/taskStatus';
@@ -12,11 +12,14 @@ const STATUS_SYMBOL: Record<TaskStatus, string> = {
   SKIPPED: '—',
 };
 
-const STATUS_TEXT_CLASS: Record<TaskStatus, string> = {
-  PENDING: 'text-muted',
-  IN_PROGRESS: 'text-primary-dark',
-  DONE: 'text-success',
-  SKIPPED: 'text-muted',
+// The status is drawn as an outlined chip with a ▾ so it reads as something
+// you can tap (the whole row opens the status dialog). A plain uppercase label
+// gave no hint of that, and phones have no hover state to reveal it.
+const STATUS_CHIP_CLASS: Record<TaskStatus, string> = {
+  PENDING: 'border-border bg-surface text-text',
+  IN_PROGRESS: 'border-primary/40 bg-primary-light text-primary-dark',
+  DONE: 'border-success/40 bg-success-light text-success-dark',
+  SKIPPED: 'border-border bg-surface text-muted',
 };
 
 export function TaskCard({
@@ -48,6 +51,7 @@ export function TaskCard({
     <div
       role="button"
       tabIndex={0}
+      aria-haspopup="dialog"
       onClick={onManage}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onManage();
@@ -86,6 +90,7 @@ export function TaskCard({
             <TbTrash size={16} />
           </button>
         )}
+        <TbChevronRight aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-muted" />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-8 text-xs">
@@ -105,8 +110,12 @@ export function TaskCard({
             {formatDueDateHuman(task.dueDate)}
           </span>
         )}
-        <span className={`font-medium tracking-wide uppercase ${STATUS_TEXT_CLASS[task.status]}`}>
-          {STATUS_SYMBOL[task.status]} {TASK_STATUS_LABELS[task.status]}
+        <span
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium shadow-sm ${STATUS_CHIP_CLASS[task.status]}`}
+        >
+          <span aria-hidden="true">{STATUS_SYMBOL[task.status]}</span>
+          {TASK_STATUS_LABELS[task.status]}
+          <TbChevronDown aria-hidden="true" size={14} />
         </span>
       </div>
 
